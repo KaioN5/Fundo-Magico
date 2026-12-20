@@ -47,7 +47,7 @@ Projeto - Fundo Mágico/
 │   │   └── captura-tela-projeto.png
 │   └── js/
 │       ├── index.js
-│       └── index1.js
+│       
 └── README.md
 ```
 

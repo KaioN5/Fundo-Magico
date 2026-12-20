@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', function () {
         mostrarCarregamento(true);
 
         try {
-            const resposta = await fetch("", {  // URL da API do n8n
+            const resposta = await fetch("https://deanw.app.n8n.cloud/webhook/Fundo-Magico", {  // URL da API do n8n
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 body: JSON.stringify({ descricao }),
             });
 
-            const texto = await resposta.text();
+            const texto = await resposta.json();
             console.log("RETORNO BRUTO:", texto);
 
             // Remove markdown caso a IA devolva ```json
