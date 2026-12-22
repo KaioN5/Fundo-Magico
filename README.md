@@ -37,18 +37,19 @@ Um gradiente azul suave que vai de azul claro ao azul escuro
 ```text
 Projeto - Fundo Mágico/
 ├── index.html
+├── LICENSE
+├── README.md
 ├── src/
 │   ├── css/
 │   │   ├── estilos.css
 │   │   ├── reset.css
 │   │   └── responsivo.css
 │   ├── img/
-│   │   ├── bg.JPG
-│   │   └── captura-tela-projeto.png
+│   │   └── bg.JPG
 │   └── js/
-│       ├── index.js
-│       
-└── README.md
+│       └── index.js
+└── workflow n8n/
+    └── V2Agent-IA-background-code.json
 ```
 
 - `index.html`: estrutura da página.
@@ -56,8 +57,8 @@ Projeto - Fundo Mágico/
 - `src/css/responsivo.css`: ajustes para telas menores.
 - `src/css/reset.css`: configurações básicas para o reset da página.
 - `src/js/index.js`: código responsável por enviar a descrição e mostrar o resultado.
-- `src/js/index1.js`: segunda versão do JavaScript com validação e controle do botão.
 - `src/img/bg.JPG`: imagem usada como fundo da página.
+- `src/workflow n8n/V2Agent-IA-background-code.json`: workflow que recebe a descrição, gera o HTML/CSS com IA e responde ao front-end.
 
 ## Como executar
 
@@ -70,11 +71,29 @@ Como o projeto usa apenas HTML, CSS e JavaScript, não é necessário instalar p
 3. Clique com o botão direito no arquivo `index.html`.
 4. Escolha a opção para abrir com o Live Server.
 
-### Opção 2: usando o servidor local do VS Code
-
-O arquivo `.vscode/launch.json` está configurado para abrir o projeto em `http://localhost:8080`. É necessário que um servidor esteja funcionando nessa porta.
-
 Depois de executar o projeto, digite uma descrição no campo e clique em **Gerar Background**.
+
+## Importando e configurando o workflow no n8n
+
+O workflow está em `src/workflow n8n/V2Agent-IA-background-code.json`. Para usá-lo:
+
+1. Abra sua instância do [n8n](https://n8n.io/) e entre na área **Workflows**.
+2. Selecione **Import from File** (ou **Import workflow**) e escolha o arquivo JSON do projeto.
+3. Abra o workflow importado e configure o node **Google Gemini Chat Model** com uma credencial da API do Google Gemini. A credencial referenciada no arquivo exportado não contém sua chave e precisa ser substituída ou selecionada na sua instância.
+4. Salve o workflow e clique em **Active** para ativá-lo.
+5. Abra o node **Webhook** e copie a **Production URL**. O método configurado é `POST` e o caminho é `Fundo-Magico`.
+6. Em `src/js/index.js`, substitua a URL usada no `fetch` pela Production URL copiada. Se estiver testando sem ativar o workflow, use a **Test URL** e mantenha o workflow em modo de teste no n8n.
+7. Abra o site por um servidor local e envie uma descrição para confirmar que a execução aparece no n8n e que a página recebe o resultado.
+
+O front-end envia um JSON neste formato:
+
+```json
+{
+  "descricao": "Um gradiente azul suave que vai de azul claro ao azul escuro"
+}
+```
+
+O workflow responde com JSON contendo `html`, `preview` e `css`. O workflow já configura cabeçalhos CORS para permitir a chamada pelo navegador; em uma implantação pública, restrinja as origens permitidas ao domínio do seu site.
 
 ## Como funciona o JavaScript
 
@@ -112,7 +131,6 @@ O projeto também altera o tamanho do título e do subtítulo em dispositivos me
 - A geração depende de uma API externa.
 - Se a API estiver fora do ar ou demorar para responder, o projeto mostra uma mensagem de erro.
 - O código principal usado na página é `src/js/index.js`.
-- O arquivo `index1.js` é uma versão alternativa e não está conectado ao `index.html`.
 - O projeto ainda pode ser melhorado com mais validações e uma mensagem de erro diferente para cada problema.
 
 ## Possíveis melhorias
