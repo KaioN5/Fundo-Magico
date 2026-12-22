@@ -1,0 +1,156 @@
+{
+  "name": "V2Agent-IA-background-code",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "Fundo-Magico",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        16
+      ],
+      "id": "9795ba7a-4e37-4651-938e-86d32d3481a0",
+      "name": "Webhook",
+      "webhookId": "20f04d45-4461-4be9-b7e0-0480e018bd52"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        944,
+        0
+      ],
+      "id": "63b4fcda-be2b-4c16-b9d8-206e1a3a075b",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.descricao }}",
+        "options": {
+          "systemMessage": "Você é um gerador de fundos animados em CSS para páginas web.\nRetorne somente um objeto JSON válido, sem markdown, sem blocos de código e sem texto externo.\nO formato obrigatório é:\n{\n  \"html\": \"HTML completo dos elementos do fundo\",\n  \"preview\": \"Mesmo conteúdo HTML do campo html\",\n  \"css\": \"CSS completo\"\n}\nRegras:\n1. Use strings JSON válidas. Não use aspas duplas literais dentro das strings; use aspas simples no HTML e no CSS.\n2. Escape todas as quebras de linha como \\n no JSON.\n3. Gere apenas elementos e estilos necessários para o fundo.\n4. Mantenha coerência entre HTML e classes CSS.\n5. Não use as classes loader ou loading.\n6. Não inclua a propriedade overflow.\n7. Não use explicações, comentários de linguagem ou delimitadores de código.\n8. Faça animações coloridas, simples e visualmente marcantes."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        16
+      ],
+      "id": "b41a3d73-a4e5-47ca-b90e-7501b757a608",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        224
+      ],
+      "id": "fd0931a3-a649-48e3-b823-b2a78867e597",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "JCXPCUK2neO3VwH8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nlet raw = input.output ?? input.text ?? input.response ?? JSON.stringify(input);\n\nif (typeof raw !== 'string') {\n  raw = JSON.stringify(raw);\n}\n\nlet cleaned = raw\n  .replace(/^\\s*```(?:json)?\\s*/i, '')\n  .replace(/\\s*```\\s*$/i, '')\n  .replace(/^\\s*json\\s*/i, '')\n  .trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (error) {\n  throw new Error(`A IA não retornou JSON válido: ${error.message}`);\n}\n\nif (typeof parsed.output === 'string') {\n  try {\n    parsed = JSON.parse(parsed.output);\n  } catch (error) {}\n}\n\nconst html = parsed.html || parsed.preview || '';\nconst preview = parsed.preview || html;\nconst css = parsed.css || '';\n\nif (!html || !css) {\n  throw new Error('A IA retornou JSON incompleto. Os campos html e css são obrigatórios.');\n}\n\nreturn [{ json: { html, preview, css } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        16
+      ],
+      "id": "d13f0f1d-7e11-4342-84ef-898675ffb19d",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a5b6490a-eb6b-4e9f-84f8-14ec9a13bd67",
+  "meta": {
+    "instanceId": "13fae1c360a4a76679ec26885f105156319ea7b273beff1cea817bc9206f233a"
+  },
+  "nodeGroups": [],
+  "id": "VrUBNsGH2QrQBLvw",
+  "tags": []
+}

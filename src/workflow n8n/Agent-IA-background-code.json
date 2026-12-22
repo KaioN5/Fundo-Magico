@@ -6,7 +6,9 @@
         "httpMethod": "POST",
         "path": "Fundo-Magico",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {
+          "allowedOrigins": "*"
+        }
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.3,
@@ -20,8 +22,18 @@
     },
     {
       "parameters": {
-        "respondWith": "text",
-        "options": {}
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
       },
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
@@ -35,9 +47,9 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "{{ $ json.body.descricao }}",
+        "text": "={{ $json.body.descricao }}",
         "options": {
-          "systemMessage": "Gerador de Animações de FUNDO DE PAGINA CSS\nCrie uma animação CSS de FUNDO DE SITE e responda \nsomente com este formato, em json puro\n{\n\"html\": \"HTML gerado\",\n\"preview\": \"<div class=\"bg\"></div>\n<div class=\"bg bg2\"></div>\n<div class=\"bg bg3\"></div>\",\n\"css\": \"CSS puro\"\n}\nExemplo de fundo animado\n{\nhtml: \"<div class=\"bg\"></div>\n<div class=\"bg bg2\"></div>\n<div class=\"bg bg3\"></div>\",\ncss:\"html {\n  height:100%;\n}\nbody {\n  margin:0;\n}\n.bg {\n  animation:slide 3s ease-in-out infinite alternate;\n  background-image: linear-gradient(-60deg, #6c3 50%, #09f \n50%);\n  bottom:0;\n  left:-50%;\n  opacity:.5;\n  position:fixed;\n  right:-50%;\n  top:0;\n  z-index:-1;\n}\n}\n.bg2 {\n  animation-direction:alternate-reverse;\n  animation-duration:4s;\n}\n.bg3 {\n  animation-duration:5s;\n}\n.content {\n  background-color:rgba(255,255,255,.8);\n  border-radius:.25em;\n  box-shadow:0 0 .25em rgba(0,0,0,.25);\n  box-sizing:border-box;\n  left:50%;\n  padding:10vmin;\n  position:fixed;\n  text-align:center;\n  top:50%;\n  transform:translate(-50%, -50%);\n}\nh1 {\n  font-family:monospace;\n}\n@keyframes slide {\n  0% {\n    transform:translateX(-25%);\n  }\n  100% {\n    transform:translateX(25%);\n  }\n}\"\n}\n\nREGRAS:\nSem quebras de linha\nUse aspas simples dentro das strings\nAnimações coloridas e impressionantes\nCódigo simples com visual marcante\nse atente pra criar todas os elementos html que você definiu \nnas classes css e vice versa\nnão retorne nenhuma div ou estilo com loader, ou classe \nloader\nnão retorne nenhuma propriedade com overflow"
+          "systemMessage": "Você é um gerador de fundos animados em CSS para páginas web.\nRetorne somente um objeto JSON válido, sem markdown, sem blocos de código e sem texto externo.\nO formato obrigatório é:\n{\n  \"html\": \"HTML completo dos elementos do fundo\",\n  \"preview\": \"Mesmo conteúdo HTML do campo html\",\n  \"css\": \"CSS completo\"\n}\nRegras:\n1. Use strings JSON válidas. Não use aspas duplas literais dentro das strings; use aspas simples no HTML e no CSS.\n2. Escape todas as quebras de linha como \\n no JSON.\n3. Gere apenas elementos e estilos necessários para o fundo.\n4. Mantenha coerência entre HTML e classes CSS.\n5. Não use as classes loader ou loading.\n6. Não inclua a propriedade overflow.\n7. Não use explicações, comentários de linguagem ou delimitadores de código.\n8. Faça animações coloridas, simples e visualmente marcantes."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -70,7 +82,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of eache one\nconst output = $input.first().json.output.replace(\"json\",\"\");\n$input.first().json.output\nreturn {output};"
+        "jsCode": "const input = $input.first().json;\nlet raw = input.output ?? input.text ?? input.response ?? JSON.stringify(input);\n\nif (typeof raw !== 'string') {\n  raw = JSON.stringify(raw);\n}\n\nlet cleaned = raw\n  .replace(/^\\s*```(?:json)?\\s*/i, '')\n  .replace(/\\s*```\\s*$/i, '')\n  .replace(/^\\s*json\\s*/i, '')\n  .trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (error) {\n  throw new Error(`A IA não retornou JSON válido: ${error.message}`);\n}\n\nif (typeof parsed.output === 'string') {\n  try {\n    parsed = JSON.parse(parsed.output);\n  } catch (error) {}\n}\n\nconst html = parsed.html || parsed.preview || '';\nconst preview = parsed.preview || html;\nconst css = parsed.css || '';\n\nif (!html || !css) {\n  throw new Error('A IA retornou JSON incompleto. Os campos html e css são obrigatórios.');\n}\n\nreturn [{ json: { html, preview, css } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
