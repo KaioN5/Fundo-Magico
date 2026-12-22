@@ -1,15 +1,11 @@
-document.addEventListener('DOMContentLoaded', function () {
-    // Objetivo:
-    // Enviar um texto de um formulário para a API do n8n
-    // e exibir o HTML e CSS do background gerado.
-
+document.addEventListener("DOMContentLoaded", function () {
     const formulario = document.querySelector(".form-group");
     const descricaoInput = document.getElementById("description");
 
-    // IDs corrigidos para bater com o HTML
     const codigoHtml = document.getElementById("html-code");
     const codigoCss = document.getElementById("css-code");
     const secaoPreview = document.getElementById("preview-section");
+    const botaoEnviar = document.getElementById("generate-btn");
 
     formulario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
@@ -17,40 +13,52 @@ document.addEventListener('DOMContentLoaded', function () {
         const descricao = descricaoInput.value.trim();
 
         if (!descricao) {
+            alert("Digite uma descrição para gerar o background.");
             return;
         }
 
         mostrarCarregamento(true);
 
         try {
-            const resposta = await fetch("https://deanw.app.n8n.cloud/webhook/Fundo-Magico", {  // URL da API do n8n
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ descricao }),
-            });
+            const resposta = await fetch(
+                "https://deanw.app.n8n.cloud/webhook/Fundo-Magico",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ descricao }),
+                }
+            );
 
-            const texto = await resposta.json();
-            console.log("RETORNO BRUTO:", texto);
+            const texto = await resposta.text();
+            console.log("RETORNO BRUTO N8N:", texto);
 
-            // Remove markdown caso a IA devolva ```json
+            // Remove markdown caso a IA retorne ```json
             const textoLimpo = texto
                 .replace(/```json/g, "")
                 .replace(/```/g, "")
                 .trim();
 
             const dados = JSON.parse(textoLimpo);
+            console.log("JSON PARSEADO:", dados);
 
-            codigoHtml.textContent = dados.html || "";
-            codigoCss.textContent = dados.css || "";
+            if (codigoHtml) {
+                codigoHtml.textContent = dados.html || "HTML não retornado.";
+            }
 
-            secaoPreview.style.display = "block";
-            secaoPreview.innerHTML = dados.html || "";
+            if (codigoCss) {
+                codigoCss.textContent = dados.css || "CSS não retornado.";
+            }
 
+            if (secaoPreview) {
+                secaoPreview.style.display = "block";
+                secaoPreview.innerHTML = dados.html || "";
+            }
+
+            // Remove CSS anterior antes de aplicar novo
             let tagEstilo = document.getElementById("estilo-dinamico");
 
-            // Se essa tag já existir, remover antes de criar nova
             if (tagEstilo) {
                 tagEstilo.remove();
             }
@@ -63,14 +71,21 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
         } catch (error) {
-            console.error("erro ao enviar a requisição:", error);
+            console.error("Erro ao enviar a requisição:", error);
 
-            codigoHtml.textContent =
-                "Ocorreu um erro ao gerar o background. Tente novamente.";
-            codigoCss.textContent =
-                "Erro ao gerar o estilo CSS. Tente novamente.";
+            if (codigoHtml) {
+                codigoHtml.textContent =
+                    "Ocorreu um erro ao gerar o background.";
+            }
 
-            secaoPreview.style.display = "none";
+            if (codigoCss) {
+                codigoCss.textContent =
+                    "Erro ao gerar o estilo CSS.";
+            }
+
+            if (secaoPreview) {
+                secaoPreview.style.display = "none";
+            }
 
         } finally {
             mostrarCarregamento(false);
@@ -78,12 +93,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     function mostrarCarregamento(estaCarregando) {
-        const botaoEnviar = document.getElementById('generate-btn');
+        if (!botaoEnviar) return;
 
         if (estaCarregando) {
             botaoEnviar.textContent = "Carregando Background...";
+            botaoEnviar.disabled = true;
         } else {
             botaoEnviar.textContent = "Gerar Background";
+            botaoEnviar.disabled = false;
         }
     }
 });
