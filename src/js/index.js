@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const codigoCss = document.getElementById("css-code");
     const secaoPreview = document.getElementById("preview-section");
     const botaoEnviar = document.getElementById("generate-btn");
+    const textoBotao = document.getElementById("btn-text");
 
     formulario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
@@ -93,13 +94,15 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function mostrarCarregamento(estaCarregando) {
-        if (!botaoEnviar) return;
+        if (!botaoEnviar || !textoBotao) return;
 
         if (estaCarregando) {
-            botaoEnviar.textContent = "Carregando Background...";
+            textoBotao.textContent = "Gerando background";
+            botaoEnviar.classList.add("is-loading");
             botaoEnviar.disabled = true;
         } else {
-            botaoEnviar.textContent = "Gerar Background";
+            textoBotao.textContent = "Gerar Background";
+            botaoEnviar.classList.remove("is-loading");
             botaoEnviar.disabled = false;
         }
     }
